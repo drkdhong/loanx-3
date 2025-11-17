@@ -1,3 +1,4 @@
+{# apps/loan/templates/loan/user/dashboard.html #}
 {% extends "base.html" %}
 {% from "_macros.html" import render_pagination %}
 
@@ -84,7 +85,9 @@
                             {{ app.loan_status }}
                         </span>
                     </td>
-                    <td><a href="#" class="btn btn-sm btn-info">상세</a></td>
+                    <td>
+                        <a href="{{ url_for('loan.application_detail', applicant_id=app.applicant_id) }}" class="btn btn-sm btn-info">상세</a>
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>

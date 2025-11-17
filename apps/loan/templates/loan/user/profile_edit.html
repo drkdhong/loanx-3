@@ -1,94 +1,181 @@
-
+{# apps/loan/templates/loan/user/profile_edit.html #}
 {% extends "base.html" %}
 
 {% block title %}프로필 수정{% endblock %}
 
 {% block content %}
 <div class="container mt-5">
-    <h1 class="mb-4">👤 고객 프로필 정보 수정</h1>
-    <p class="text-muted">대출 심사에 영향을 줄 수 있는 최신 정보를 정확하게 입력해 주세요.</p>
+    <h1 class="mb-4">⚙️ 고객 프로필 및 가족 정보 수정</h1>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            {% for category, message in messages %}
-                <div class="alert alert-{{ category }}">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
+        {# ... (기존 플래시 메시지 코드) ... #}
     {% endwith %}
 
-    <div class="card shadow-sm p-4">
-        <form method="POST" action="{{ url_for('loan.profile_edit') }}">
-            {{ form.hidden_tag() }}
+    <form method="POST">
+        {{ form.hidden_tag() }}
 
-            <div class="row">
-                <div class="col-md-6 form-group">
-                    {{ form.gender.label(class="form-label") }}
-                    {{ form.gender(class="form-control") }}
-                    {% for error in form.gender.errors %}
-                        <small class="text-danger">{{ error }}</small>
-                    {% endfor %}
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">기본 프로필 정보</div>
+            <div class="card-body">
+                {# CustInfo 필드 #}
+                <div class="row">
+                    <div class="col-md-6 form-group">
+                        {{ form.gender.label(class="form-label") }}
+                        {{ form.gender(class="form-control") }}
+                    </div>
+                    <div class="col-md-6 form-group">
+                        {{ form.married.label(class="form-label") }}
+                        {{ form.married(class="form-control") }}
+                    </div>
                 </div>
-
-                <div class="col-md-6 form-group">
-                    {{ form.married.label(class="form-label") }}
-                    {{ form.married(class="form-control") }}
-                    {% for error in form.married.errors %}
-                        <small class="text-danger">{{ error }}</small>
-                    {% endfor %}
-                </div>
-            </div>
-
-            <div class="row">
-                <div class="col-md-6 form-group">
-                    {{ form.education.label(class="form-label") }}
-                    {{ form.education(class="form-control") }}
-                    {% for error in form.education.errors %}
-                        <small class="text-danger">{{ error }}</small>
-                    {% endfor %}
-                </div>
-
-                <div class="col-md-6 form-group">
-                    {{ form.self_employed.label(class="form-label") }}
-                    {{ form.self_employed(class="form-control") }}
-                    {% for error in form.self_employed.errors %}
-                        <small class="text-danger">{{ error }}</small>
-                    {% endfor %}
+                <div class="row">
+                    <div class="col-md-6 form-group">
+                        {{ form.education.label(class="form-label") }}
+                        {{ form.education(class="form-control") }}
+                    </div>
+                    <div class="col-md-6 form-group">
+                        {{ form.self_employed.label(class="form-label") }}
+                        {{ form.self_employed(class="form-control") }}
+                    </div>
                 </div>
             </div>
+        </div>
 
-            <hr>
-            
-            <div class="form-group text-right">
-                <a href="{{ url_for('loan.user_dashboard') }}" class="btn btn-secondary">취소</a>
-                {{ form.submit(class="btn btn-primary") }}
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                가족 구성원 정보 (FamilyInfo)
+                {# JavaScript를 사용하여 항목 추가 버튼 구현 #}
+                <button type="button" class="btn btn-sm btn-light" id="add-family-member">
+                    <i class="fas fa-plus"></i> 구성원 추가
+                </button>
             </div>
-        </form>
-    </div>
-    
-    {% if family_members %}
-    <h3 class="mt-5">등록된 가족 구성원 정보</h3>
-    <p class="text-muted">가족 정보 업데이트 기능은 현재 비활성화되어 있습니다.</p>
-    <div class="table-responsive">
-        <table class="table table-sm table-bordered">
-            <thead class="thead-light">
-                <tr>
-                    <th>ID</th>
-                    <th>동거 여부</th>
-                    <th>기준일</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for member in family_members %}
-                <tr>
-                    <td>{{ member.family_cust_id }}</td>
-                    <td>{{ member.living_together }}</td>
-                    <td>{{ member.base_dt.strftime('%Y-%m-%d') }}</td>
-                </tr>
+            <div class="card-body">
+                <div id="family-members-container">
+                    {# FieldList의 항목들이 여기에 렌더링됩니다. #}
+                    {% for member_form in form.family_members %}
+                        <div class="family-member-item border p-3 mb-3 rounded" data-index="{{ loop.index0 }}">
+                            <div class="row">
+                                <div class="col-md-5 form-group">
+                                    {{ member_form.family_cust_id.label(class="form-label") }}
+                                    {{ member_form.family_cust_id(class="form-control") }}
+                                </div>
+                                <div class="col-md-5 form-group">
+                                    {{ member_form.living_together.label(class="form-label") }}
+                                    {{ member_form.living_together(class="form-control") }}
+                                </div>
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <button type="button" class="btn btn-danger btn-block remove-member-btn">삭제</button>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                
+                {# 유효성 검사 오류 표시 #}
+                {% for error in form.family_members.errors %}
+                    <div class="alert alert-danger mt-2">{{ error }}</div>
                 {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    {% endif %}
 
+            </div>
+        </div>
+        
+        <div class="text-right">
+            <a href="{{ url_for('loan.user_dashboard') }}" class="btn btn-secondary">취소</a>
+            {{ form.submit(class="btn btn-primary") }}
+        </div>
+    </form>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const container = document.getElementById('family-members-container');
+    const addButton = document.getElementById('add-family-member');
+
+    // FieldList의 빈 템플릿 (새 항목을 추가할 때 복사할 내용)
+    // FieldList에서 제공하는 '__form__' 템플릿을 활용하는 것이 가장 좋지만,
+    // 간단한 예시를 위해 수동으로 템플릿을 정의합니다.
+    const template = `
+        <div class="family-member-item border p-3 mb-3 rounded">
+            <div class="row">
+                <div class="col-md-5 form-group">
+                    <label class="form-label" for="family_members-__index__-family_cust_id">가족 구성원 ID</label>
+                    <input class="form-control" id="family_members-__index__-family_cust_id" name="family_members-__index__-family_cust_id" required="" type="text" value="">
+                </div>
+                <div class="col-md-5 form-group">
+                    <label class="form-label" for="family_members-__index__-living_together">동거 여부</label>
+                    <select class="form-control" id="family_members-__index__-living_together" name="family_members-__index__-living_together" required="">
+                        <option value="Yes">예</option>
+                        <option value="No">아니오</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="button" class="btn btn-danger btn-block remove-member-btn">삭제</button>
+                </div>
+            </div>
+        </div>
+    `;
+
+    // 현재 항목 수를 기반으로 새 인덱스를 계산
+    function getNextIndex() {
+        let maxIndex = -1;
+        container.querySelectorAll('.family-member-item').forEach(item => {
+            const index = parseInt(item.getAttribute('data-index'));
+            if (!isNaN(index) && index > maxIndex) {
+                maxIndex = index;
+            }
+        });
+        return maxIndex + 1;
+    }
+
+    // 항목 추가 핸들러
+    addButton.addEventListener('click', function() {
+        const nextIndex = getNextIndex();
+        let newMemberHtml = template.replace(/__index__/g, nextIndex);
+        
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = newMemberHtml.trim();
+        const newMemberItem = tempDiv.firstChild;
+        newMemberItem.setAttribute('data-index', nextIndex);
+        
+        container.appendChild(newMemberItem);
+    });
+
+    // 항목 삭제 핸들러 (이벤트 위임)
+    container.addEventListener('click', function(e) {
+        if (e.target.classList.contains('remove-member-btn')) {
+            const item = e.target.closest('.family-member-item');
+            if (item) {
+                item.remove();
+                
+                // 삭제 후 인덱스 재정렬 (FieldList의 0부터 시작하는 인덱스 유지를 위해 중요)
+                let currentItemIndex = 0;
+                container.querySelectorAll('.family-member-item').forEach(item => {
+                    const oldIndex = item.getAttribute('data-index');
+                    if (parseInt(oldIndex) !== currentItemIndex) {
+                        // 필드 이름과 ID를 새 인덱스로 업데이트
+                        item.querySelectorAll('[name]').forEach(input => {
+                            const oldName = input.getAttribute('name');
+                            const newName = oldName.replace(`family_members-${oldIndex}`, `family_members-${currentItemIndex}`);
+                            input.setAttribute('name', newName);
+
+                            const oldId = input.getAttribute('id');
+                            if (oldId) {
+                                const newId = oldId.replace(`family_members-${oldIndex}`, `family_members-${currentItemIndex}`);
+                                input.setAttribute('id', newId);
+                            }
+                        });
+                        item.setAttribute('data-index', currentItemIndex);
+                    }
+                    currentItemIndex++;
+                });
+            }
+        }
+    });
+
+    // 페이지 로드 시 기존 항목에도 data-index 속성 부여
+    container.querySelectorAll('.family-member-item').forEach((item, index) => {
+        item.setAttribute('data-index', index);
+    });
+});
+</script>
 {% endblock %}

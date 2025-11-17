@@ -1,4 +1,5 @@
-{% extends "base_layout.html" %}
+{# apps/loan/templates/loan/expert/reviews_detail.html #}
+{% extends "base.html" %}
 
 {% block title %}대출 심사 상세{% endblock %}
 
@@ -23,25 +24,42 @@
                 <div class="card-body">
                     <h5>최종 예측: 
                         <span class="badge badge-{{ 'success' if prediction.predicted_class == 'Y' else 'danger' }}">
-                            {{ prediction.predicted_class | default('N/A') }} (확률: {{ prediction.prediction_score | default('N/A') | round(4) }})
+                            {% set score = prediction.prediction_score | default(0) %}
+                            
+                            {# 1. ERROR 수정: prediction_score가 None일 때 round가 문자열에 적용되는 것을 방지하기 위해 default(0) 사용 #}
+                            {{ prediction.predicted_class | default('N/A') }} 
+                            (확률: 
+                            {% if prediction.prediction_score is not none %}
+                                {{ score | round(4) }}
+                            {% else %}
+                                N/A
+                            {% endif %})
                         </span>
                     </h5>
                     
                     <h6 class="mt-4">주요 예측 근거 (XAI)</h6>
+                    {# 2. from_json 필터 사용 시 오류 방지: prediction.xai_scores가 유효한 JSON 문자열인지 확인 후 파싱 #}
                     {% if prediction and prediction.xai_scores %}
-                        {% set xai_data = prediction.xai_scores | from_json %}
-                        {% set contributions = xai_data.feature_contributions.items() | sort(attribute='1', reverse=true) %}
-                        <ul class="list-group list-group-flush">
-                            {% for name, contribution in contributions | slice(5) %}
-                            <li class="list-group-item d-flex justify-content-between align-items-center p-2">
-                                <span class="text-{{ 'success' if contribution > 0 else 'danger' }} font-weight-bold">
-                                    {{ '▲' if contribution > 0 else '▼' }} {{ name }}
-                                </span>
-                                <small class="text-muted">{{ contribution | round(4) }}</small>
-                            </li>
-                            {% endfor %}
-                        </ul>
-                        <a href="{{ url_for('loan.review_detail', applicant_id=application.applicant_id, view='xai') }}" class="btn btn-sm btn-outline-info mt-3">XAI 전체 보기</a>
+                        {% set xai_raw = prediction.xai_scores | default('{}') %}
+                        {% set xai_data = xai_raw | from_json %}
+                        
+                        {# xai_data가 성공적으로 파싱되었는지 확인 (딕셔너리 형태를 가정) #}
+                        {% if xai_data.feature_contributions is defined %}
+                            {% set contributions = xai_data.feature_contributions.items() | sort(attribute='1', reverse=true) %}
+                            <ul class="list-group list-group-flush">
+                                {% for name, contribution in contributions | slice(5) %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center p-2">
+                                    <span class="text-{{ 'success' if contribution > 0 else 'danger' }} font-weight-bold">
+                                        {{ '▲' if contribution > 0 else '▼' }} {{ name }}
+                                    </span>
+                                    <small class="text-muted">{{ contribution | round(4) }}</small>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                            <a href="{{ url_for('loan.review_detail', applicant_id=application.applicant_id, view='xai') }}" class="btn btn-sm btn-outline-info mt-3">XAI 전체 보기</a>
+                        {% else %}
+                            <p class="text-muted">AI 예측 설명(XAI) 데이터 구조가 유효하지 않습니다.</p>
+                        {% endif %}
                     {% else %}
                         <p class="text-muted">AI 예측 설명(XAI) 데이터가 없습니다.</p>
                     {% endif %}

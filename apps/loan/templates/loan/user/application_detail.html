@@ -1,0 +1,122 @@
+{# apps/loan/templates/loan/user/application_detail.html #}
+{% extends "base.html" %}
+
+{% block title %}신청 상세: {{ application.applicant_id }}{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <h1 class="mb-4">🔍 대출 신청 상세: {{ application.applicant_id }}</h1>
+    
+    <div class="row">
+        
+        {# ----------------------------------------------------- #}
+        {# 1. AI 예측 및 심사 상태 카드 #}
+        {# ----------------------------------------------------- #}
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-info text-white">
+                    <i class="fas fa-robot"></i> AI 예측 및 심사 결과
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm table-borderless">
+                        <tr>
+                            <th scope="row">현재 심사 상태</th>
+                            <td>
+                                {% set status_class = {'심사대기': 'warning', '심사중': 'info', '승인': 'success', '거절': 'danger'}.get(application.loan_status, 'secondary') %}
+                                <span class="badge badge-{{ status_class }} badge-lg">
+                                    {{ application.loan_status }}
+                                </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row">심사자 메모</th>
+                            <td>{{ application.expert_notes | default('없음') }}</td>
+                        </tr>
+                    </table>
+                    
+                    <hr>
+
+                    <h6>AI 예측 정보</h6>
+                    {% if prediction %}
+                    {% set score = prediction.prediction_score | default(0) %}
+                    <div class="alert alert-{{ 'success' if prediction.predicted_class == 'Y' else 'danger' }}">
+                        <strong>최종 예측:</strong> 
+                        <span class="font-weight-bold">{{ prediction.predicted_class }}</span>
+                        (확률: 
+                        {% if prediction.prediction_score is not none %}
+                            {{ score | round(4) }}
+                        {% else %}
+                            N/A
+                        {% endif %})
+                        <small class="text-muted ml-3">Model V{{ prediction.model_version | default('N/A') }}</small>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-secondary">
+                        아직 AI 예측이 실행되지 않았습니다.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {# ----------------------------------------------------- #}
+        {# 2. 신청 정보 카드 #}
+        {# ----------------------------------------------------- #}
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-secondary text-white">
+                    <i class="fas fa-file-alt"></i> 대출 신청 내역
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm table-bordered">
+                        <tr><th>신청 ID</th><td>{{ application.applicant_id }}</td></tr>
+                        <tr><th>신청일</th><td>{{ application.applicant_date.strftime('%Y-%m-%d %H:%M') }}</td></tr>
+                        <tr><th>신청 금액</th><td><strong class="text-primary">{{ "{:,.0f}".format(application.loan_amount) }} KRW</strong></td></tr>
+                        <tr><th>신청 수입</th><td>{{ "{:,.0f}".format(application.applicant_income) }} KRW</td></tr>
+                        <tr><th>공동 신청 수입</th><td>{{ "{:,.0f}".format(application.coapplicant_income) }} KRW</td></tr>
+                        <tr><th>신용 기록</th><td>{{ application.credit_history | default('N/A') }}</td></tr>
+                        <tr><th>주거 지역</th><td>{{ application.property_area | default('N/A') }}</td></tr>
+                        <tr><th>대출 기간</th><td>{{ application.loan_amount_term | default('N/A') }} 개월</td></tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# ----------------------------------------------------- #}
+    {# 3. 고객 프로필 카드 #}
+    {# ----------------------------------------------------- #}
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-light">
+            <i class="fas fa-user-circle"></i> 신청 시점 고객 프로필 (최신)
+        </div>
+        <div class="card-body">
+            {% if profile %}
+            <table class="table table-sm table-bordered">
+                <tr>
+                    <th scope="row">성별</th>
+                    <td>{{ profile.gender | default('N/A') }}</td>
+                    <th scope="row">결혼 여부</th>
+                    <td>{{ profile.married | default('N/A') }}</td>
+                </tr>
+                <tr>
+                    <th scope="row">교육 수준</th>
+                    <td>{{ profile.education | default('N/A') }}</td>
+                    <th scope="row">자영업 여부</th>
+                    <td>{{ profile.self_employed | default('N/A') }}</td>
+                </tr>
+            </table>
+            {% else %}
+            <div class="alert alert-warning">
+                신청 시점의 고객 프로필 정보가 데이터베이스에 존재하지 않습니다.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="text-right mt-3">
+        <a href="{{ url_for('loan.user_dashboard') }}" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> 대시보드로 돌아가기</a>
+    </div>
+
+</div>
+{% endblock %}

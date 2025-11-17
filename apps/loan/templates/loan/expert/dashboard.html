@@ -1,4 +1,5 @@
-{% extends "base_layout.html" %}
+{# apps/loan/templates/loan/expert/dashboard.html #}
+{% extends "base.html" %}
 {% from "_macros.html" import render_pagination %}
 
 {% block title %}전문가 심사 대시보드{% endblock %}
@@ -21,7 +22,7 @@
             <div class="card text-white bg-primary shadow-sm h-100">
                 <div class="card-body">
                     <h5 class="card-title">총 신청 건수</h5>
-                    <p class="card-text display-4">{{ total_applications | default(0) | format_number }}건</p>
+                    <p class="card-text display-4">{{ total_applications | default(0) }}건</p>
                 </div>
             </div>
         </div>
@@ -29,7 +30,7 @@
             <div class="card text-white bg-success shadow-sm h-100">
                 <div class="card-body">
                     <h5 class="card-title">총 승인 건수</h5>
-                    <p class="card-text display-4">{{ total_approved | default(0) | format_number }}건</p>
+                    <p class="card-text display-4">{{ total_approved | default(0) }}건</p>
                 </div>
             </div>
         </div>
@@ -37,7 +38,7 @@
             <div class="card text-white bg-danger shadow-sm h-100">
                 <div class="card-body">
                     <h5 class="card-title">총 연체 계좌</h5>
-                    <p class="card-text display-4">{{ total_default | default(0) | format_number }}건</p>
+                    <p class="card-text display-4">{{ total_default | default(0) }}건</p>
                     <a href="{{ url_for('loan.default_register') }}" class="btn btn-sm btn-light mt-2">연체 계좌 관리</a>
                 </div>
             </div>

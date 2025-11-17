@@ -19,19 +19,33 @@ from .user_views import role_required
 def expert_dashboard():
     """전문가 대시보드: 심사 대기 목록 및 요약 정보"""
     
-    # 1. 심사 대기 중인 신청 목록 (R)
-    pending_applications = LoanApplicantInfo.query.filter_by(loan_status='심사대기').order_by(LoanApplicantInfo.applicant_date.asc()).all()
+    # 1. 페이지네이션 변수 설정
+    page = request.args.get('page', 1, type=int)
+    PER_PAGE = 10 # 한 페이지에 표시할 항목 수 (원하는 대로 설정)
     
-    # 2. 통계 요약
+    # 2. 심사 대기 중인 신청 목록을 paginate() 객체로 로드
+    pending_applications = (
+        LoanApplicantInfo.query
+        .filter_by(loan_status='심사대기')
+        .order_by(LoanApplicantInfo.applicant_date.asc())
+        .paginate(page=page, per_page=PER_PAGE, error_out=False) # <--- **수정된 부분**
+    )
+    
+    # 3. 통계 요약 (이전에 요청하신 format_number 없이 콤마를 추가하는 방식 유지)
     total_applications = LoanApplicantInfo.query.count()
     total_approved = LoanApplicantInfo.query.filter_by(loan_status='승인').count()
     total_default = LoanDefaultAccount.query.filter_by(loan_default='Yes').count()
     
+    # 포맷팅된 문자열을 템플릿에 전달
+    formatted_total_applications = f"{total_applications:,}"
+    formatted_total_approved = f"{total_approved:,}"
+    formatted_total_default = f"{total_default:,}"
+    
     return render_template('loan/expert/dashboard.html', 
-                           pending_applications=pending_applications,
-                           total_applications=total_applications,
-                           total_approved=total_approved,
-                           total_default=total_default)
+                            pending_applications=pending_applications, # 이제 Pagination 객체
+                            total_applications=formatted_total_applications, 
+                            total_approved=formatted_total_approved,
+                            total_default=formatted_total_default)
 
 @loan.route('/expert/review/<applicant_id>', methods=['GET', 'POST'])
 @login_required

@@ -1,6 +1,6 @@
 # apps/loan/forms.py
 from flask_wtf import FlaskForm
-from wtforms import StringField, SubmitField, IntegerField, SelectField, FileField, TextAreaField
+from wtforms import FieldList, FormField, StringField, SubmitField, IntegerField, SelectField, FileField, TextAreaField
 from wtforms.validators import DataRequired, Length, NumberRange, Optional, ValidationError
 from flask_wtf.file import FileRequired, FileAllowed
 
@@ -8,13 +8,30 @@ from flask_wtf.file import FileRequired, FileAllowed
 # 1. User/Customer Forms
 # =================================================================
 
+# --- FamilyMemberForm 추가 ---
+class FamilyMemberForm(FlaskForm):
+    # base_dt, cust_id는 뷰 함수에서 자동으로 처리하므로 폼에 포함하지 않습니다.
+    family_cust_id = StringField('가족 구성원 ID', validators=[DataRequired()], description="각 구성원을 식별하는 고유 ID")
+    living_together = SelectField('동거 여부', choices=[('Yes', '예'), ('No', '아니오')], validators=[DataRequired()])
+    # 실제 프로젝트에서는 family_cust_id 대신 relationship, name 등을 받습니다.
+    # 
+
+# --- CustInfoForm 수정 (FieldList 추가) ---
 class CustInfoForm(FlaskForm):
-    """고객 기본 정보 (CustInfo) 수정 폼"""
-    gender = SelectField('성별', choices=[('Male', '남성'), ('Female', '여성'), ('Other', '기타')], validators=[DataRequired()])
+    # 기존 필드
+    gender = SelectField('성별', choices=[('Male', '남성'), ('Female', '여성')], validators=[DataRequired()])
     married = SelectField('결혼 여부', choices=[('Yes', '기혼'), ('No', '미혼')], validators=[DataRequired()])
-    education = SelectField('교육 수준', choices=[('Graduate', '졸업'), ('Not Graduate', '미졸업')], validators=[DataRequired()])
-    self_employed = SelectField('자영업 여부', choices=[('Yes', '자영업'), ('No', '아님')], validators=[DataRequired()])
-    submit = SubmitField('정보 수정')
+    education = SelectField('교육 수준', choices=[('Graduate', '대학원/졸업'), ('Not Graduate', '미졸업')], validators=[DataRequired()])
+    self_employed = SelectField('자영업 여부', choices=[('Yes', '예'), ('No', '아니오')], validators=[DataRequired()])
+    
+    # FamilyInfo 관리를 위한 FieldList 추가
+    # min_entries=0는 가족이 없을 수도 있음을 의미하며, 기본적으로 비어 있습니다.
+    family_members = FieldList(
+        FormField(FamilyMemberForm), 
+        min_entries=0,
+        label='가족 구성원 목록'
+    )
+    submit = SubmitField('프로필 저장 및 업데이트')
 
 class LoanApplyForm(FlaskForm):
     """대출 신청 정보 (LoanApplicantInfo) 입력 폼"""
